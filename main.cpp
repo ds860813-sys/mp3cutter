@@ -239,7 +239,7 @@ std::wstring g_outputDeviceId;
 std::wstring g_outputDeviceName;
 std::wstring g_outputLabel;
 AudioOutputMode g_outputMode = AudioOutputMode::Auto;
-int g_volume = 70;
+int g_volume = 50;
 
 HSTREAM g_playChannel = 0;
 AuditionKind g_playKind = AuditionKind::None;
@@ -649,7 +649,7 @@ int NearestUiPreset(float value) {
 void LoadSettings() {
     g_uiPreset = 2;
     g_uiScale = 1.0f;
-    g_volume = 70;
+    g_volume = 50;
     g_outputMode = AudioOutputMode::Auto;
     g_outputDeviceId.clear();
     g_lastOpenDirectory.clear();
@@ -693,6 +693,12 @@ void LoadSettings() {
                 if (IsExistingDirectory(value)) g_lastOpenDirectory = value;
             } else if (key == L"last_export_directory") {
                 if (IsExistingDirectory(value)) g_lastExportDirectory = value;
+            } else if (key == L"volume") {
+                wchar_t* tail = nullptr;
+                const int volume = std::wcstol(value.c_str(), &tail, 10);
+                if (tail && tail != value.c_str()) {
+                    g_volume = MaxValue(0, MinValue(100, volume));
+                }
             }
         }
         if (end >= text.size()) break;
@@ -708,6 +714,8 @@ void SaveSettings() {
     swprintf_s(line, L"ui_scale\t%.2f\r\n", static_cast<double>(kUiPresets[preset]));
     text += line;
     swprintf_s(line, L"output_mode\t%s\r\n", OutputModeName(g_outputMode));
+    text += line;
+    swprintf_s(line, L"volume\t%d\r\n", g_volume);
     text += line;
     text += L"output_device\t";
     text += g_outputDeviceId.empty() ? L"default" : g_outputDeviceId;
@@ -2767,6 +2775,7 @@ void SetVolumeFromSlider(int x) {
     const int width = MaxValue(1, slider.right - slider.left);
     g_volume = MaxValue(0, MinValue(100, (x - slider.left) * 100 / width));
     ApplyVolume();
+    SaveSettings();
     RECT control = VolumeControlRect();
     InvalidateRect(g_hwnd, &control, FALSE);
 }
